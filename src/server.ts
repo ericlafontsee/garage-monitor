@@ -1,16 +1,15 @@
 import { createServer } from "node:http";
+import { prisma } from "./db.ts";
 
-const DoorState = Object.freeze({
-  OPEN: 'open',
-  CLOSED: 'closed'
-});
+enum DoorState {
+  OPEN = 'open',
+  CLOSED = 'closed'
+};
 
 type DoorStateValue =
   typeof DoorState[keyof typeof DoorState];
 
-let garageState: DoorStateValue = DoorState.CLOSED;
-
-const server = createServer((req, res) => {
+const server = createServer(async (req, res) => {
   res.setHeader("Content-Type", "application/json");
 
   if (req.method === "GET" && req.url === "/health") {
@@ -19,8 +18,13 @@ const server = createServer((req, res) => {
   }
 
   if (req.method === 'GET' && req.url === '/garage/status') {
+    const events = await prisma.garage_events.findFirst({
+      orderBy: {
+        created_at: 'desc',
+      },
+    });
     res.statusCode = 200;
-    return res.end(JSON.stringify({ status: 'ok', "door": garageState, timestamp: new Date() }));
+    return res.end(JSON.stringify({ status: 'ok', "events": events, timestamp: new Date() }));
   }
 
   if (req.method === 'POST' && req.url === '/garage/events') {
@@ -39,7 +43,7 @@ const server = createServer((req, res) => {
       body.push(chunk);
     });
 
-    req.on('end', () => {
+    req.on('end', async () => {
       if (res.destroyed || res.writableEnded) return;
 
       const bodyString = Buffer.concat(body).toString('utf8');
@@ -65,13 +69,17 @@ const server = createServer((req, res) => {
         res.statusCode = 400;
         return res.end(JSON.stringify({ error: 'Invalid input' }));
       }
-
-      garageState = door;
+      console.log("DOOR: ", door);
+      await prisma.garage_events.create({
+        data: {
+          door: door,
+        }
+      });
 
       res.statusCode = 200;
       res.end(JSON.stringify({
         status: 'ok',
-        door: garageState
+        door: door
       }));
     });
 

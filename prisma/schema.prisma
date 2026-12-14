@@ -1,0 +1,17 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../generated/prisma"
+  importFileExtension = "ts"
+  moduleFormat        = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model garage_events {
+  id         Int       @id @default(autoincrement())
+  door       String    @db.VarChar(50)
+  created_at DateTime? @default(now()) @db.Timestamptz(6)
+}

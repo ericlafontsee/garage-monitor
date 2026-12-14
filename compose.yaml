@@ -1,13 +1,15 @@
 services:
   api:
-    image: node:24-bookworm-slim
+    image: node:24-bookworm
     working_dir: /app
     user: node
+    environment:
+      DATABASE_URL: "postgresql://garage:${POSTGRES_PASSWORD:?Password required}@db:5432/garage"
     volumes:
-      - ./src:/app/src:ro
+      - ./:/app
     ports:
       - "127.0.0.1:3000:3000"
-    command: ["node", "--watch", "src/server.ts"]
+    command: ["./node_modules/.bin/tsx", "watch", "src/server.ts"]
 
   db:
     image: postgres:17

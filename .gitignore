@@ -1,0 +1,16 @@
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Dependencies
+node_modules/
+
+# Build artifacts
+dist/
+coverage/
+
+# Logs
+*.log

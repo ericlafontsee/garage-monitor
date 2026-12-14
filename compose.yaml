@@ -1,0 +1,22 @@
+services:
+  api:
+    image: node:24-bookworm-slim
+    working_dir: /app
+    user: node
+    volumes:
+      - ./src:/app/src:ro
+    ports:
+      - "127.0.0.1:3000:3000"
+    command: ["node", "--watch", "src/server.ts"]
+
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: garage
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Password required}
+      POSTGRES_DB: garage
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+volumes:
+  postgres_data:

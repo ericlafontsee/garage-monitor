@@ -10,14 +10,15 @@ type DoorStateValue =
   typeof DoorState[keyof typeof DoorState];
 
 const server = createServer(async (req, res) => {
+  const url = new URL(req.url ?? '/', 'http://localhost');
   res.setHeader("Content-Type", "application/json");
 
-  if (req.method === "GET" && req.url === "/health") {
+  if (req.method === "GET" && url.pathname === "/health") {
     res.statusCode = 200;
     return res.end(JSON.stringify({ status: "ok" }));
   }
 
-  if (req.method === 'GET' && req.url === '/garage/status') {
+  if (req.method === 'GET' && url.pathname === '/garage/status') {
     const events = await prisma.garage_events.findFirst({
       orderBy: {
         created_at: 'desc',
@@ -27,10 +28,28 @@ const server = createServer(async (req, res) => {
     return res.end(JSON.stringify({ status: 'ok', "events": events, timestamp: new Date() }));
   }
 
-  if (req.method === 'GET' && req.url === '/garage/events') {
+  if (req.method === 'GET' && url.pathname === '/garage/events') {
+    const limit = Number(url.searchParams.get('limit') ?? '10');
+    if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
+      res.statusCode = 400;
+      return res.end(JSON.stringify({ error: 'The limit parameter must be a integer between 1 and 100' }));
+    }
+
+    const door = url.searchParams.get('door');
+
+    if (
+      door !== null &&
+      door !== DoorState.OPEN &&
+      door !== DoorState.CLOSED
+    ) {
+      res.statusCode = 400;
+      return res.end(JSON.stringify({ error: 'Invalid door' }));
+    }
+
     try {
       const events = await prisma.garage_events.findMany({
-        take: 10,
+        take: limit,
+        where: door === null ? {} : { door },
         orderBy: [
           { created_at: { sort: 'desc', nulls: 'last' } },
           { id: 'desc' },
@@ -47,7 +66,7 @@ const server = createServer(async (req, res) => {
     }
   }
 
-  if (req.method === 'POST' && req.url === '/garage/events') {
+  if (req.method === 'POST' && url.pathname === '/garage/events') {
     const body: Buffer[] = [];
 
     req.on('error', err => {

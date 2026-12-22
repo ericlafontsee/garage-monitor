@@ -27,6 +27,26 @@ const server = createServer(async (req, res) => {
     return res.end(JSON.stringify({ status: 'ok', "events": events, timestamp: new Date() }));
   }
 
+  if (req.method === 'GET' && req.url === '/garage/events') {
+    try {
+      const events = await prisma.garage_events.findMany({
+        take: 10,
+        orderBy: [
+          { created_at: { sort: 'desc', nulls: 'last' } },
+          { id: 'desc' },
+        ],
+      });
+
+      res.statusCode = 200;
+      return res.end(JSON.stringify({ events }));
+    } catch (err) {
+      console.error(err);
+
+      res.statusCode = 500;
+      return res.end(JSON.stringify({ error: 'Server error' }));
+    }
+  }
+
   if (req.method === 'POST' && req.url === '/garage/events') {
     const body: Buffer[] = [];
 

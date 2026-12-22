@@ -1,10 +1,10 @@
 import { createServer } from "node:http";
 import { prisma } from "./db.ts";
 
-enum DoorState {
-  OPEN = 'open',
-  CLOSED = 'closed'
-};
+const DoorState = {
+  OPEN: 'open',
+  CLOSED: 'closed'
+} as const;
 
 type DoorStateValue =
   typeof DoorState[keyof typeof DoorState];

@@ -20,12 +20,13 @@ const server = createServer(async (req, res) => {
 
   if (req.method === 'GET' && url.pathname === '/garage/status') {
     const events = await prisma.garage_events.findFirst({
-      orderBy: {
-        created_at: 'desc',
-      },
+      orderBy: [
+        { created_at: { sort: 'desc', nulls: 'last' } },
+        { id: 'desc' },
+      ],
     });
     res.statusCode = 200;
-    return res.end(JSON.stringify({ status: 'ok', "events": events, timestamp: new Date() }));
+    return res.end(JSON.stringify({ status: 'ok', events, timestamp: new Date() }));
   }
 
   if (req.method === 'GET' && url.pathname === '/garage/events') {
